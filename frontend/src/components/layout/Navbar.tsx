@@ -104,7 +104,7 @@ const Navbar = ({ checkAuth, setCheckAuth }: NavBarAuth) => {
             to="/"
             sx={{ color: "primary.main", textDecoration: "none", fontWeight: 700, fontSize: 23, letterSpacing: "-0.06em", mr: { xs: 0, md: 5 } }}
           >
-            socious
+            socius
           </Typography>
 
           {checkAuth && (

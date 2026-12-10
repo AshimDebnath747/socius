@@ -46,7 +46,7 @@ const WelcomePage = () => {
       >
         <Container>
           <Typography variant="h2" fontWeight="bold" gutterBottom>
-            Welcome to Socious
+            Welcome to Socius
           </Typography>
 
           <Typography variant="h6" sx={{ maxWidth: 600, mb: 4 }}>
@@ -67,7 +67,7 @@ const WelcomePage = () => {
       {/* Features */}
       <Container sx={{ py: 8 }}>
         <Typography variant="h4" textAlign="center" fontWeight="bold" mb={6}>
-          Why Socious?
+          Why Socius?
         </Typography>
 
         <Grid container spacing={4}>

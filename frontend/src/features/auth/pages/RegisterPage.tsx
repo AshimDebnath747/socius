@@ -43,7 +43,7 @@ const RegisterPage = () => {
         <Typography variant="h4" fontWeight={600} mb={1}>
           Create Account
         </Typography>
-        <Typography color="text.secondary" mb={3}>Create your Socious account to connect with people who can help.</Typography>
+        <Typography color="text.secondary" mb={3}>Create your Socius account to connect with people who can help.</Typography>
 
         {errorMessage && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage}</Alert>}
 
