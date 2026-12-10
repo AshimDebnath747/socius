@@ -28,7 +28,7 @@ const app = express();
 app.use(passport.initialize());
 app.use(express.json())
 app.use(cors({
-    origin: true,
+    origin: process.env.FEV,
     credentials: true,               // <-- allow cookies
 }));
 console.log("enfdd:", process.env.FEV)
