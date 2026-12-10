@@ -5,7 +5,6 @@ import { Snackbar, Alert, Button } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import { socket } from "../socket";
-import { initializeUserCryptoKeys } from "../lib/crypto";
 import FeedPage from "../features/posts/pages/FeedPage";
 import LoginPage from "../features/auth/pages/LoginPage";
 import RegisterPage from "../features/auth/pages/RegisterPage";
@@ -59,11 +58,10 @@ const App = () => {
       preview: string;
     }) => {
       console.log("notification received!");
-      const rawPreview = data.preview || "Sent a message";
-      const cleanPreview = rawPreview.replace(/🔒\s*/g, "").replace(/encrypted\s*/gi, "").trim();
-      const notificationText = cleanPreview.toLowerCase().startsWith("sent")
-        ? `${data.senderName} ${cleanPreview.toLowerCase()}`
-        : `${data.senderName}: ${cleanPreview}`;
+      const preview = (data.preview || "Sent a message").trim();
+      const notificationText = preview.toLowerCase().startsWith("sent")
+        ? `${data.senderName} ${preview.toLowerCase()}`
+        : `${data.senderName}: ${preview}`;
 
       setNotification({
         open: true,
@@ -243,9 +241,6 @@ const App = () => {
             JSON.stringify(res.data.data.user)
           );
           setIsAuth(true);
-          void initializeUserCryptoKeys(res.data.data.user.id).catch((err) => {
-            console.warn("Could not auto-initialize crypto keys in App.tsx:", err);
-          });
         } else {
           localStorage.removeItem("user");
           setIsAuth(false);

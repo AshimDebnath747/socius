@@ -30,17 +30,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import CallIcon from "@mui/icons-material/Call";
 import VideocamIcon from "@mui/icons-material/Videocam";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import LockIcon from "@mui/icons-material/Lock";
-import LockOpenIcon from "@mui/icons-material/LockOpen";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
-import {
-  getLocalPrivateKey,
-  deriveSessionKey,
-  encryptChatMessage,
-  decryptChatMessage,
-  fetchUserPublicKey,
-  initializeUserCryptoKeys,
-} from "../../lib/crypto";
 import {
   getCachedSessionPeer,
   getCachedSessions,
@@ -98,7 +88,6 @@ const ChatPage = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatUser, setChatUser] = useState<any>(null);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
-  const [isE2EEActive, setIsE2EEActive] = useState(false);
   const [isPeerOnline, setIsPeerOnline] = useState(false);
   const [isPeerTyping, setIsPeerTyping] = useState(false);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
@@ -188,8 +177,6 @@ const ChatPage = () => {
       });
     }
   };
-
-  const sessionKeyRef = useRef<CryptoKey | null>(null);
 
   const connected = true;
   const loading = false;
@@ -340,21 +327,14 @@ const ChatPage = () => {
     };
   }, [selectedSession, currentUserId]);
 
-  // Real-time message listener with client-side decryption
+  // Real-time message listener
   useEffect(() => {
-    const handleReceiveMessage = async (msg: any) => {
-      let content = msg.content;
-
-      // If session key is available, decrypt the payload
-      if (sessionKeyRef.current && content && msg.message_type !== "call") {
-        content = await decryptChatMessage(content, sessionKeyRef.current);
-      }
-
+    const handleReceiveMessage = (msg: any) => {
       const message: Message = {
         id: String(msg.id),
         sessionId: String(msg.session_id),
         senderId: String(msg.sender_id),
-        content,
+        content: msg.content,
 
         messageType: msg.message_type || "text",
 
@@ -401,20 +381,15 @@ const ChatPage = () => {
     };
   }, [currentUserId]);
 
-  // Session selection & E2EE key derivation & historical message loading
+  // Session selection & historical message loading
   useEffect(() => {
     let isCancelled = false;
 
     const setupSessionAndLoadMessages = async () => {
       if (!selectedSession) {
-        sessionKeyRef.current = null;
-        setIsE2EEActive(false);
         setMessages([]);
         return;
       }
-
-      sessionKeyRef.current = null;
-      setIsE2EEActive(false);
 
       const myId = String(currentUserId || getStoredUserId());
       if (!myId) return;
@@ -474,70 +449,25 @@ const ChatPage = () => {
 
       if (isCancelled) return;
 
-      // 2. Derive E2EE Session Key
-      let derivedKey: CryptoKey | null = null;
-      try {
-        const initRes = await initializeUserCryptoKeys(myId);
-        const myPrivateKey = initRes?.privateKey || (await getLocalPrivateKey(myId));
+      const formattedMessages: Message[] = rawMessagesList.map((raw: any) => ({
+        id: String(raw.id),
+        sessionId: String(raw.session_id),
+        senderId: String(raw.sender_id),
+        content: raw.content,
 
-        const peerPublicKeyJwk = await fetchUserPublicKey(peerId);
+        messageType: raw.message_type || "text",
 
-        if (myPrivateKey && peerPublicKeyJwk) {
-          derivedKey = await deriveSessionKey(
-            myPrivateKey,
-            peerPublicKeyJwk,
-            selectedSession.id
-          );
-        }
-      } catch (keyErr) {
-        console.warn("Could not derive E2EE session key:", keyErr);
-      }
+        mediaUrl: raw.media_url || undefined,
+        mediaName: raw.media_name || undefined,
+        mediaMimeType: raw.media_mime_type || undefined,
+        mediaSize: raw.media_size ? Number(raw.media_size) : undefined,
 
-      if (isCancelled) return;
+        createdAt: raw.created_at,
+        isRead: raw.is_read,
+        isDelivered: raw.is_delivered,
+      }));
 
-      if (derivedKey) {
-        sessionKeyRef.current = derivedKey;
-        setIsE2EEActive(true);
-      } else {
-        sessionKeyRef.current = null;
-        setIsE2EEActive(false);
-      }
-
-      // 3. Decrypt historical messages
-      const decryptedMessages: Message[] = await Promise.all(
-        rawMessagesList.map(async (raw: any) => {
-          let content = raw.content;
-          if (derivedKey && content && raw.message_type !== "call") {
-            content = await decryptChatMessage(content, derivedKey);
-          } else if (!derivedKey && content && raw.message_type !== "call") {
-            const trimmed = typeof content === "string" ? content.trim() : "";
-            if (trimmed.startsWith("{") && trimmed.includes('"ct"') && trimmed.includes('"iv"')) {
-              content = "🔒 [Encrypted message - waiting for keys]";
-            }
-          }
-          return {
-            id: String(raw.id),
-            sessionId: String(raw.session_id),
-            senderId: String(raw.sender_id),
-            content,
-
-            messageType: raw.message_type || "text",
-
-            mediaUrl: raw.media_url || undefined,
-            mediaName: raw.media_name || undefined,
-            mediaMimeType: raw.media_mime_type || undefined,
-            mediaSize: raw.media_size ? Number(raw.media_size) : undefined,
-
-            createdAt: raw.created_at,
-            isRead: raw.is_read,
-            isDelivered: raw.is_delivered,
-          };
-        })
-      );
-
-      if (isCancelled) return;
-
-      setMessages(decryptedMessages);
+      setMessages(formattedMessages);
       socket.emit("join-session", selectedSession.id);
 
       try {
@@ -593,33 +523,24 @@ const ChatPage = () => {
       }
 
       if (olderRawList.length > 0) {
-        const derivedKey = sessionKeyRef.current;
-        const olderDecrypted: Message[] = await Promise.all(
-          olderRawList.map(async (raw: any) => {
-            let content = raw.content;
-            if (derivedKey && content && raw.message_type !== "call") {
-              content = await decryptChatMessage(content, derivedKey);
-            }
-            return {
-              id: String(raw.id),
-              sessionId: String(raw.session_id),
-              senderId: String(raw.sender_id),
-              content,
-              messageType: (raw.message_type as MessageType) || "text",
-              mediaUrl: raw.media_url || undefined,
-              mediaName: raw.media_name || undefined,
-              mediaMimeType: raw.media_mime_type || undefined,
-              mediaSize: raw.media_size ? Number(raw.media_size) : undefined,
-              createdAt: raw.created_at,
-              isRead: raw.is_read,
-              isDelivered: raw.is_delivered,
-            };
-          })
-        );
+        const olderMessages: Message[] = olderRawList.map((raw: any) => ({
+          id: String(raw.id),
+          sessionId: String(raw.session_id),
+          senderId: String(raw.sender_id),
+          content: raw.content,
+          messageType: (raw.message_type as MessageType) || "text",
+          mediaUrl: raw.media_url || undefined,
+          mediaName: raw.media_name || undefined,
+          mediaMimeType: raw.media_mime_type || undefined,
+          mediaSize: raw.media_size ? Number(raw.media_size) : undefined,
+          createdAt: raw.created_at,
+          isRead: raw.is_read,
+          isDelivered: raw.is_delivered,
+        }));
 
         setMessages((prev) => {
           const existingIds = new Set(prev.map((m) => m.id));
-          const uniqueOlder = olderDecrypted.filter((m) => !existingIds.has(m.id));
+          const uniqueOlder = olderMessages.filter((m) => !existingIds.has(m.id));
           return [...uniqueOlder, ...prev];
         });
       }
@@ -630,7 +551,7 @@ const ChatPage = () => {
     }
   }, [selectedSession, hasMoreMessages, isLoadingMore]);
 
-  // Outgoing encrypted message sender
+  // Outgoing message sender
   const handleSendMessage = async (textToSend: string) => {
     if (!selectedSession) return;
 
@@ -651,16 +572,11 @@ const ChatPage = () => {
     };
     setMessages((prev) => [...prev, optimisticMsg]);
 
-    // 2. Encrypt and emit to server
-    let payloadContent = textToSend;
-    if (sessionKeyRef.current) {
-      payloadContent = await encryptChatMessage(textToSend, sessionKeyRef.current);
-    }
-
+    // 2. Emit to server
     socket.emit("send-message", {
       type: "session",
       sessionId: selectedSession.id,
-      content: payloadContent,
+      content: textToSend,
     });
   };
 
@@ -706,15 +622,10 @@ const ChatPage = () => {
         throw new Error("Media URL was not returned by the server");
       }
 
-      let encryptedCaption = caption;
-      if (caption && sessionKeyRef.current) {
-        encryptedCaption = await encryptChatMessage(caption, sessionKeyRef.current);
-      }
-
       socket.emit("send-message", {
         type: "session",
         sessionId: selectedSession.id,
-        content: encryptedCaption,
+        content: caption,
         messageType: media.messageType,
         mediaUrl: media.mediaUrl,
         mediaName: media.mediaName,
@@ -802,22 +713,6 @@ const ChatPage = () => {
                     connected: isPeerOnline,
                   }}
                   isTyping={isPeerTyping}
-                  badge={
-                    <Chip
-                      icon={isE2EEActive ? <LockIcon sx={{ fontSize: "11px !important" }} /> : <LockOpenIcon sx={{ fontSize: "11px !important" }} />}
-                      label={isE2EEActive ? "E2EE" : "Standard"}
-                      size="small"
-                      variant="outlined"
-                      color={isE2EEActive ? "success" : "default"}
-                      sx={{
-                        height: 18,
-                        fontSize: 10,
-                        fontWeight: 600,
-                        "& .MuiChip-label": { px: 0.75 },
-                        "& .MuiChip-icon": { ml: 0.5, mr: -0.25 },
-                      }}
-                    />
-                  }
                 />
               </Box>
 
