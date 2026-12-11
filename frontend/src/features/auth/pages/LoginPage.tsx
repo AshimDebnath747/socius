@@ -17,8 +17,8 @@ import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
-import googlelogo from "../../../assets/googlelogo.svg"
-import axios from "axios";
+import googlelogo from "../../../assets/googlelogo.svg";
+import { getGoogleAuthUrl, loginWithEmail } from "../../../services/auth.service";
 interface LoginFormValues {
   email: string;
   password: string;
@@ -38,25 +38,15 @@ const LoginPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const API = import.meta.env.VITE_BACKEND_URL;
-
-  // ✅ LOGIN FUNCTION (FIXED)
   const onSubmit = async (data: LoginFormValues) => {
     setErrorMessage("");
     setSubmitting(true);
     try {
-      const res = await axios.post(
-        `${API}/api/auth/login`,
-        {
-          // 🔥 important for cookies
-          email: data.email,
-          password: data.password,
-        },
-        { withCredentials: true },
-      );
-      console.log(res.data.data);
-      localStorage.setItem("user", JSON.stringify(res.data.data));
-      window.location.assign("/"); // force reload so auth check works
+      await loginWithEmail({
+        email: data.email,
+        password: data.password,
+      });
+      window.location.assign("/");
     } catch (error) {
       console.error(error);
       setErrorMessage("We couldn’t sign you in. Check your email and password, then try again.");
@@ -67,7 +57,7 @@ const LoginPage = () => {
 
   // Google Login
   const handleGoogleLogin = () => {
-    window.location.href = `${API}/api/auth/google-auth`;
+    window.location.href = getGoogleAuthUrl();
   };
 
   return (

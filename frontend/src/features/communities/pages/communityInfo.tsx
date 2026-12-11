@@ -14,10 +14,9 @@ import PublicIcon from "@mui/icons-material/Public";
 import CheckIcon from "@mui/icons-material/Check";
 import GroupAddIcon from "@mui/icons-material/Group";
 import CommunityMembersCard from "../components/communityMemberCard";
-import axios from 'axios';
+import api from '../../../lib/axios';
 import { type Community } from "../../../types/community";
 import { type CommunityMember } from "../../posts/types";
-const API = import.meta.env.VITE_BACKEND_URL
 
 const user: string | null = localStorage.getItem("user")
 let CURRENT_USER_ID: string = ""
@@ -37,7 +36,7 @@ const CommunityInfo = () => {
             try {
                 if (community !== null) {
 
-                    const res = await axios.get(`${API}/api/communities/${community.id}/join-request/status`, { withCredentials: true })
+                    const res = await api.get(`/api/communities/${community.id}/join-request/status`)
                     console.log("request status", res.data.data)
                     if (res.data.data.status === 'pending') {
                         setRequested(true)
@@ -54,7 +53,7 @@ const CommunityInfo = () => {
     useEffect(() => {
         const fetchCommunity = async () => {
             try {
-                const response = await axios.get(`${API}/api/communities/${slug}`, { withCredentials: true });
+                const response = await api.get(`/api/communities/${slug}`);
                 console.log(response.data.data)
                 const {
                     id,
@@ -86,9 +85,9 @@ const CommunityInfo = () => {
 
         const fetchMembers = async () => {
             try {
-                const response = await axios.get(
-                    `${API}/api/communities/${community.id}/members`
-                    , { withCredentials: true });
+                const response = await api.get(
+                    `/api/communities/${community.id}/members`
+                );
                 console.log(response.data.data)
                 const mappedMembers: CommunityMember[] = response.data.data.map(
                     ({ id, joined_at, ...rest }: any) => ({
@@ -117,8 +116,7 @@ const CommunityInfo = () => {
         }
         else {
             try {
-                const res = await axios.post(`${API}/api/communities/${community?.id}/join-request`, {},
-                    { withCredentials: true })
+                const res = await api.post(`/api/communities/${community?.id}/join-request`, {})
                 console.log(res)
                 setRequested(true)
             } catch (err) {
@@ -134,9 +132,9 @@ const CommunityInfo = () => {
             if (communityId == null) {
                 setJoined(false)
             }
-            const response = await axios.post(
-                `${API}/api/communities/${communityId}/join`, {}
-                , { withCredentials: true });
+            const response = await api.post(
+                `/api/communities/${communityId}/join`, {}
+            );
             console.log(response)
             setJoined(true)
         } catch (err) {

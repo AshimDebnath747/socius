@@ -25,7 +25,7 @@ import { getNextUserById } from "../../services/user.service";
 import { endSession, getSessionById } from "../../services/session.service";
 import { socket } from "../../socket";
 import { type Message, type MessageType } from "./types";
-import axios from "axios";
+import api from "../../lib/axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import CallIcon from "@mui/icons-material/Call";
 import VideocamIcon from "@mui/icons-material/Videocam";
@@ -38,8 +38,6 @@ import {
   setCachedSessionPeer,
   setCachedUserProfile,
 } from "../../lib/userCache";
-
-const API = import.meta.env.VITE_BACKEND_URL;
 
 const getStoredUserId = (): string => {
   try {
@@ -426,11 +424,10 @@ const ChatPage = () => {
       // 2. Fetch initial page of messages from backend (limit: 30)
       let rawMessagesList: any[] = [];
       try {
-        const msgRes = await axios.get(
-          `${API}/api/sessions/${selectedSession.id}/messages`,
+        const msgRes = await api.get(
+          `/api/sessions/${selectedSession.id}/messages`,
           {
             params: { limit: 30 },
-            withCredentials: true,
           },
         );
         const resData = msgRes.data?.data;
@@ -507,11 +504,10 @@ const ChatPage = () => {
     setIsLoadingMore(true);
     try {
       const cursor = nextCursorRef.current;
-      const msgRes = await axios.get(
-        `${API}/api/sessions/${selectedSession.id}/messages`,
+      const msgRes = await api.get(
+        `/api/sessions/${selectedSession.id}/messages`,
         {
           params: { cursor, limit: 30 },
-          withCredentials: true,
         },
       );
       const resData = msgRes.data?.data;
@@ -609,12 +605,9 @@ const ChatPage = () => {
       const formData = new FormData();
       formData.append("media", file);
 
-      const response = await axios.post(
-        `${API}/api/sessions/${selectedSession.id}/media`,
+      const response = await api.post(
+        `/api/sessions/${selectedSession.id}/media`,
         formData,
-        {
-          withCredentials: true,
-        },
       );
 
       const media = response.data?.data;

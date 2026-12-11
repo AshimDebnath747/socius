@@ -23,8 +23,8 @@ import PersonAddRoundedIcon from "@mui/icons-material/PersonAddRounded";
 import PersonIcon from "@mui/icons-material/Person";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
-import { socket } from "../../socket";
 import { clearAllUserCaches } from "../../lib/userCache";
+import { logoutUser } from "../../services/auth.service";
 
 type NavBarAuth = {
   checkAuth: boolean;
@@ -43,7 +43,6 @@ const Navbar = ({ checkAuth, setCheckAuth }: NavBarAuth) => {
   const [loggingOut, setLoggingOut] = useState(false);
   const [mobileNavHidden, setMobileNavHidden] = useState(false);
   const { mode, toggleMode } = useAppColorMode();
-  const API = import.meta.env.VITE_BACKEND_URL;
   const isProfilePage = location.pathname === "/profile";
   const isMeetingPage = location.pathname.startsWith("/meeting/");
 
@@ -72,10 +71,7 @@ const Navbar = ({ checkAuth, setCheckAuth }: NavBarAuth) => {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      socket.disconnect();
-      await fetch(`${API}/api/auth/logout`, { method: "POST", credentials: "include" });
-      localStorage.removeItem("user");
-      clearAllUserCaches();
+      await logoutUser();
       setCheckAuth(false);
       window.location.assign("/login");
     } catch (error) {

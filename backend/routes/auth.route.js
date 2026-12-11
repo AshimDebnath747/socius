@@ -27,8 +27,11 @@ router.get(
             path: "/",
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
-        const frontendUrl = process.env.FEV || "http://localhost:5173";
-        res.redirect(`${frontendUrl}/`);
+        const frontendUrl = (process.env.FEV || "http://localhost:5173")
+            .split(",")[0]
+            .trim()
+            .replace(/\/$/, "");
+        res.redirect(`${frontendUrl}/auth/callback#token=${encodeURIComponent(token)}`);
     }
 );
 

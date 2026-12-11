@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { pool } from '../config/db.js';
+import { signAuthToken, verifyAuthToken } from '../utils/authToken.js';
 
 //user signup service
 export const signupUser = async ({ name, email, password }) => {
@@ -44,11 +44,7 @@ export const loginUser = async ({ email, password }) => {
     }
 
     // ✅ Generate JWT
-    const token = jwt.sign(
-        { id: user.id, email: user.email },
-        process.env.JWT_SECRET,
-        { expiresIn: "7d" }
-    );
+    const token = signAuthToken({ id: user.id, email: user.email });
 
     return {
         token,
@@ -66,7 +62,7 @@ export const checkAuthService = async (token) => {
         throw new Error("Token not found!")
     }
 
-    const decode = jwt.verify(token, process.env.JWT_SECRET)
+    const decode = verifyAuthToken(token)
     const { rows } = await pool.query(
         "SELECT id , name , email FROM users WHERE id = $1",
         [decode.id]

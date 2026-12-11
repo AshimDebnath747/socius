@@ -1,20 +1,12 @@
-import jwt from "jsonwebtoken";
+import { extractTokenFromSocket, verifyAuthToken } from "../utils/authToken.js";
 
 export const verifySocketAuth = (socket, next) => {
-    // cookie-parser already parses cookies onto handshake
-    console.log("ALL HANDSHAKE:", socket.handshake);
-    console.log("RAW COOKIE HEADER:", socket.handshake.headers.cookie);
-    const token = socket.handshake.headers.cookie
-        ?.split(";")
-        .find(c => c.trim().startsWith("token="))
-        ?.split("=")[1];
-
-    console.log("token:", token);
+    const token = extractTokenFromSocket(socket);
 
     if (!token) return next(new Error("Unauthorized"));
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = verifyAuthToken(token);
         socket.user = decoded;
         next();
     } catch {

@@ -24,13 +24,12 @@ import SettingsIcon from "@mui/icons-material/Settings";
 
 import { type Community } from "../../../types/community";
 import { type JoinRequest } from "../../posts/types";
-import axios from "axios";
+import api from "../../../lib/axios";
 import CommunityMembers from "./communityMembersDashboard";
 interface Props {
     community: Community;
     onBack: () => void;
 }
-const API = import.meta.env.VITE_BACKEND_URL
 const CommunityDashboard = ({
     community,
     onBack,
@@ -43,9 +42,8 @@ const CommunityDashboard = ({
     const [role, setRole] = useState<string>("member");
     useEffect(() => {
         const fetchRole = async () => {
-            const res = await axios.get(
-                `${API}/api/communities/${community.id}/my-membership`,
-                { withCredentials: true }
+            const res = await api.get(
+                `/api/communities/${community.id}/my-membership`
             );
 
             setRole(res.data.data.role);
@@ -62,11 +60,8 @@ const CommunityDashboard = ({
         try {
             setLoadingRequests(true);
 
-            const response = await axios.get(
-                `${API}/api/communities/${community.id}/join-requests`,
-                {
-                    withCredentials: true,
-                }
+            const response = await api.get(
+                `/api/communities/${community.id}/join-requests`
             );
             console.log(response.data.success)
             if (!response.data.success) {
@@ -96,12 +91,9 @@ const CommunityDashboard = ({
         }
     }; const handleAccept = async (requestId: number) => {
         try {
-            await axios.post(
-                `${API}/api/communities/${community.id}/join-requests/${requestId}/accept`,
-                {},
-                {
-                    withCredentials: true,
-                }
+            await api.post(
+                `/api/communities/${community.id}/join-requests/${requestId}/accept`,
+                {}
             );
 
             setRequests((prev) =>
@@ -112,12 +104,9 @@ const CommunityDashboard = ({
         }
     }; const handleReject = async (requestId: number) => {
         try {
-            await axios.post(
-                `${API}/api/communities/${community.id}/join-requests/${requestId}/reject`,
-                {},
-                {
-                    withCredentials: true,
-                }
+            await api.post(
+                `/api/communities/${community.id}/join-requests/${requestId}/reject`,
+                {}
             );
 
             setRequests((prev) =>

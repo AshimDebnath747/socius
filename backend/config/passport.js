@@ -1,12 +1,12 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import jwt from "jsonwebtoken";
 import https from "https";
 import fs from "fs";
 import { promises as fsPromises } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { pool } from "../config/db.js";
+import { signAuthToken } from "../utils/authToken.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -111,11 +111,7 @@ passport.use(
                     }
                 }
 
-                const token = jwt.sign(
-                    { id: user.id, email: user.email },
-                    process.env.JWT_SECRET,
-                    { expiresIn: "7d" }
-                );
+                const token = signAuthToken({ id: user.id, email: user.email });
 
                 return done(null, { token });
             } catch (err) {

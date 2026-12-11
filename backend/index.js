@@ -27,9 +27,20 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(passport.initialize());
 app.use(express.json())
+const allowedOrigins = (process.env.FEV || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+
 app.use(cors({
-    origin: process.env.FEV,
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+            return callback(null, true);
+        }
+        return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,               // <-- allow cookies
+    allowedHeaders: ["Content-Type", "Authorization"],
 }));
 console.log("enfdd:", process.env.FEV)
 app.use(cookieParser());

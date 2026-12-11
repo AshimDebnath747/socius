@@ -9,11 +9,10 @@ import {
     CircularProgress,
     InputAdornment,
 } from "@mui/material";
-import axios from 'axios';
+import api from '../../../lib/axios';
 import SearchIcon from "@mui/icons-material/Search";
 import CommunityCard from "../components/communityCard";
 import { type Community } from "../../../types/community";
-const API = import.meta.env.VITE_BACKEND_URL
 const ExploreCommunities = () => {
     const [communities, setCommunities] = useState<Community[]>([]);
     const [loading, setLoading] = useState(true);
@@ -23,7 +22,7 @@ const ExploreCommunities = () => {
     useEffect(() => {
         const fetchCommunities = async () => {
             try {
-                const response = await axios.get(`${API}/api/communities/all`, { withCredentials: true });
+                const response = await api.get(`/api/communities/all`);
                 console.log(response.data.data)
                 const data: Community[] = response.data?.data?.map(
                     ({ is_private, created_at, ...rest }: any) => ({
