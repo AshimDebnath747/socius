@@ -7,13 +7,15 @@ import CreateCommunityPage from "../communities/components/CreateCommunityPage";
 import { socket } from "../../socket";
 import { getAllCommunities } from "../../services/community.service";
 import type { Community, CommunityMessage } from "../../types/community";
-import api from "../../lib/axios";
+import axios from "axios";
 import CommunityChatWindow from "./components/CommunityChatWindow";
 import MessageInput from "../chat/components/MessageInput";
 import TypingIndicator from "../chat/components/TypingIndicator";
 import ChatHeader from "../chat/components/ChatHeader";
 import CommunityDashboard from "./components/communityDashboard";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+
+const API = import.meta.env.VITE_BACKEND_URL;
 
 const getStoredUserId = (): string => {
   try {
@@ -356,10 +358,11 @@ const CommunityPage = () => {
       try {
         socket.emit("join-community", selectedCommunity.id);
 
-        const msgRes = await api.get(
-          `/api/communities/${selectedCommunity.id}/messages`,
+        const msgRes = await axios.get(
+          `${API}/api/communities/${selectedCommunity.id}/messages`,
           {
             params: { limit: 30 },
+            withCredentials: true,
           },
         );
 
@@ -424,10 +427,11 @@ const CommunityPage = () => {
     setIsLoadingMore(true);
     try {
       const cursor = nextCursorRef.current;
-      const msgRes = await api.get(
-        `/api/communities/${selectedCommunity.id}/messages`,
+      const msgRes = await axios.get(
+        `${API}/api/communities/${selectedCommunity.id}/messages`,
         {
           params: { cursor, limit: 30 },
+          withCredentials: true,
         },
       );
       const resData = msgRes.data?.data;
@@ -559,9 +563,12 @@ const CommunityPage = () => {
       const formData = new FormData();
       formData.append("media", file);
 
-      const response = await api.post(
-        `/api/communities/${selectedCommunity.id}/media`,
+      const response = await axios.post(
+        `${API}/api/communities/${selectedCommunity.id}/media`,
         formData,
+        {
+          withCredentials: true,
+        },
       );
 
       const media = response.data.data;

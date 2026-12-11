@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../../../lib/axios";
+import axios from "axios";
 import {
     Avatar,
     Box,
@@ -21,6 +21,7 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import { type CommunityMember } from "../../posts/types";
 
+const API = import.meta.env.VITE_BACKEND_URL;
 const user: string | null = localStorage.getItem("user");
 
 let CURRENT_USER_ID: string = "";
@@ -48,8 +49,11 @@ const CommunityMembers = ({ communityId }: Props) => {
 
     const fetchMembers = async () => {
         try {
-            const response = await api.get(
-                `/api/communities/${communityId}/members`
+            const response = await axios.get(
+                `${API}/api/communities/${communityId}/members`,
+                {
+                    withCredentials: true,
+                }
             );
 
             const mappedMembers: CommunityMember[] = response.data.data.map(
@@ -107,10 +111,13 @@ const CommunityMembers = ({ communityId }: Props) => {
         if (!selectedMember) return;
 
         try {
-            await api.put(
-                `/api/communities/${communityId}/members/${selectedMember.id}/role`,
+            await axios.put(
+                `${API}/api/communities/${communityId}/members/${selectedMember.id}/role`,
                 {
                     role
+                },
+                {
+                    withCredentials: true,
                 }
             );
 

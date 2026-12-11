@@ -1,7 +1,7 @@
 import { signupUser, loginUser, checkAuthService } from "../services/auth.service.js";
+import jwt from "jsonwebtoken";
 import { onlineUsers } from "../sockets/manageOnline.js";
 import { getIO } from "../sockets/index.js";
-import { extractTokenFromRequest, verifyAuthToken } from "../utils/authToken.js";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -34,13 +34,12 @@ export const login = async (req, res) => {
     try {
         const { token, user } = await loginUser(req.body);
         res.cookie("token", token, {
-            ...cookieOptions,
-            maxAge: 7 * 24 * 60 * 60 * 1000
+            ...cookieOptions,  // only over HTTPS
+            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
         return res.status(200).json({
             success: true,
-            message: "user logged in successfully!",
-            token,
+            message: "user signed up successfully!",
             data: {
                 id: user.id,
                 name: user.name,
@@ -58,9 +57,9 @@ export const login = async (req, res) => {
 
 export const logout = (req, res) => {
     try {
-        const token = extractTokenFromRequest(req);
+        const token = req.cookies?.token;
         if (token && process.env.JWT_SECRET) {
-            const decoded = verifyAuthToken(token);
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
             const userId = Number(decoded.id);
             const userSockets = onlineUsers.get(userId);
             if (userSockets) {
@@ -92,7 +91,7 @@ export const logout = (req, res) => {
 
 export const checkAuth = async (req, res) => {
     try {
-        const token = extractTokenFromRequest(req);
+        const token = req.cookies.token
         const result = await checkAuthService(token)
         return res.status(200).json({
             success: true,

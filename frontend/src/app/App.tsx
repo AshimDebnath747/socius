@@ -8,20 +8,19 @@ import { socket } from "../socket";
 import FeedPage from "../features/posts/pages/FeedPage";
 import LoginPage from "../features/auth/pages/LoginPage";
 import RegisterPage from "../features/auth/pages/RegisterPage";
-import AuthCallbackPage from "../features/auth/pages/AuthCallbackPage";
 import ChatPage from "../features/chat/ChatPage";
 import HelpRequestForm from "../features/helpRequest/HelpRequestForm";
 import PostPage from "../features/posts/pages/HelpRequestPage";
 import CommunityPage from "../features/communities/communityPage";
 import ExploreCommunities from "../features/communities/pages/explorecommunites";
+import axios from 'axios';
 import Loader from "../components/loader";
 import CommunityInfo from "../features/communities/pages/communityInfo";
 import UserProfile from "../features/profile/UserProfile";
 import MeetingPage from "../features/meeting/MeetingPage";
 import IncomingCallDialog from "../features/meeting/IncomingCallDialog";
 import { ringtone } from "../lib/ringtone";
-import { clearAuthToken } from "../lib/authToken";
-import { fetchCurrentUser } from "../services/auth.service";
+const API = import.meta.env.VITE_BACKEND_URL;
 
 const App = () => {
   const [isAuth, setIsAuth] = useState<boolean | null>(null);
@@ -230,40 +229,30 @@ const App = () => {
     };
   }, []);
   useEffect(() => {
-    if (location.pathname === "/auth/callback") {
-      setIsAuth(false);
-      return;
-    }
-
     const checkAuth = async () => {
       try {
-        const res = await fetchCurrentUser();
+        const res = await axios.get(`${API}/api/auth/me`, {
+          withCredentials: true,
+        });
 
-        if (res.success && res.data?.user) {
+        if (res.data.success && res.data.data?.user) {
           localStorage.setItem(
             "user",
-            JSON.stringify(res.data.user)
+            JSON.stringify(res.data.data.user)
           );
-          if (!socket.connected) {
-            socket.connect();
-          }
           setIsAuth(true);
         } else {
-          clearAuthToken();
           localStorage.removeItem("user");
-          socket.disconnect();
           setIsAuth(false);
         }
       } catch {
-        clearAuthToken();
         localStorage.removeItem("user");
-        socket.disconnect();
         setIsAuth(false);
       }
     };
 
     checkAuth();
-  }, [location.pathname]);
+  }, []);
 
   if (isAuth === null) {
     return <Loader />
@@ -336,7 +325,6 @@ const App = () => {
 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           {/* Protected example */}
           <Route
